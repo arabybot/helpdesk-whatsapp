@@ -1,13 +1,14 @@
 /*
- * Opens both built packages in a real browser with a stand-in for each help desk's SDK and for ArabyBot's API, and
+ * Opens every built package in a real browser with a stand-in for each help desk's SDK and for ArabyBot's API, and
  * uses the panel the way an agent does. Run `python3 build.py` first.
  *
  *   npm install playwright && npx playwright install chromium && node tests/panel.mjs
  *
- * CHROME sets another browser, SHOTS a folder for pictures.
+ * CHROME sets another browser, SHOTS a folder for pictures. FDK=http://localhost:10001/iframe/agent opens the Freshdesk
+ * app as `fdk run` serves it, and only that one: this is how Freshworks' own tool counts what the tests reach.
  */
 import { createServer } from 'node:http';
-import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, dirname, extname } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -17,17 +18,22 @@ const here = dirname(dirname(fileURLToPath(import.meta.url)));
 const { chromium } = await import(process.env.PLAYWRIGHT || 'playwright').then((m) => m.chromium ? m : m.default);
 const work = join(process.env.WORK || tmpdir(), 'helpdesk-whatsapp-test');
 const shots = process.env.SHOTS || '';
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 
 mkdirSync(work, { recursive: true });
 const unpack = (zip, to) => execFileSync('python3', ['-c', 'import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])', join(here, 'dist', zip), join(work, to)]);
 unpack('arabybot-zoho-desk.zip', 'zoho');
 unpack('arabybot-zendesk.zip', 'zendesk');
+cpSync(join(here, 'dist/freshdesk'), join(work, 'freshdesk'), { recursive: true });
+const requests = JSON.parse(readFileSync(join(here, 'freshdesk/config/requests.json'), 'utf8'));
+const fdk = process.env.FDK || '';
 
 const server = createServer((request, answer) => {
   const path = new URL(request.url, 'http://x').pathname;
   try {
-    const file = readFileSync(join(work, path));
+    let file = readFileSync(join(work, path));
+    // Freshworks writes the address of its client into the page
+    if (path === '/freshdesk/app/panel.html') { file = String(file).replace('{{{appclient}}}', 'https://cdn.freshdev.io/assets/app-client@2.js'); }
     answer.writeHead(200, { 'content-type': TYPES[extname(path)] || 'application/octet-stream' }).end(file);
   } catch { answer.writeHead(404).end(); }
 });
@@ -79,21 +85,44 @@ const SDK = {
         return a.status < 300 ? Promise.resolve(a.body) : Promise.reject({ status: a.status, responseText: JSON.stringify(a.body) });
       }
     }; } };`,
+  freshdesk: (who) => `${api}
+    window.who = { id: 104, phone: ${JSON.stringify(who.phone)}, name: ${JSON.stringify(who.name)} };
+    window.requests = ${JSON.stringify(requests)};
+    window.app = { initialized: function () { return Promise.resolve({
+      events: { on: function (name, then) { window.activate = then; } },
+      data: { get: function (name) { return Promise.resolve({
+        loggedInUser: { loggedInUser: { contact: { language: ${JSON.stringify(who.locale)} } } },
+        ticket: { ticket: { id: window.who.id, subject: 'My order' } },
+        requester: { requester: { name: window.who.name, mobile: '', phone: window.who.phone } }
+      }[name]); } },
+      request: { invokeTemplate: function (name, given) {
+        var schema = window.requests[name].schema;
+        if (schema.host !== 'app.arabybot.com') { throw new Error('another host'); }
+        var path = schema.path.replace('/api/v1', '').replace(/<%= context\\.(\\w+) %>/g, function (all, key) { return given.context[key]; });
+        var a = window.fake(schema.method, path, given.body ? JSON.parse(given.body) : null, schema.headers);
+        if (a.gone) { return Promise.reject({ status: 502, response: 'Error in establishing a connection' }); }
+        var answer = { status: a.status, headers: {}, response: JSON.stringify(a.body) };
+        return a.status < 300 ? Promise.resolve(answer) : Promise.reject(answer);
+      } }
+    }); } };`,
 };
+const KEY = { zoho: '{{sendkey}}', zendesk: '{{setting.send_key}}', freshdesk: '<%= iparam.send_key %>' };
+const CALLED = { zoho: 'Zoho Desk', zendesk: 'Zendesk', freshdesk: 'Freshdesk' };
+const FOLDER = { zoho: 'zoho/app', zendesk: 'zendesk/assets', freshdesk: 'freshdesk/app' };
 
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 let passed = 0;
 const failed = [];
 const check = (name, truth) => { truth ? passed++ : failed.push(name); };
 
-for (const desk of ['zoho', 'zendesk']) {
-  const folder = desk === 'zoho' ? 'zoho/app' : 'zendesk/assets';
+for (const desk of fdk ? ['freshdesk'] : ['zoho', 'zendesk', 'freshdesk']) {
+  const address = fdk || `${base}/${FOLDER[desk]}`;
   const open = async (who, before = '') => {
     const context = await browser.newContext({ viewport: { width: 340, height: 700 }, deviceScaleFactor: 2 });
     const page = await context.newPage();
     page.on('pageerror', (e) => failed.push(`${desk}: ${e.message}`));
-    await page.route(/zohocdn\.com|zdassets\.com/, (r) => r.fulfill({ contentType: 'text/javascript', body: SDK[desk](who) + before }));
-    await page.goto(`${base}/${folder}/panel.html`);
+    await page.route(/zohocdn\.com|zdassets\.com|cdn\.freshdev\.io/, (r) => r.fulfill({ contentType: 'text/javascript', body: SDK[desk](who) + before }));
+    await page.goto(`${address}/panel.html`);
     await page.waitForFunction(() => !document.getElementById('app').hasAttribute('aria-busy'));
     return page;
   };
@@ -120,7 +149,7 @@ for (const desk of ['zoho', 'zendesk']) {
   await page.waitForSelector('.note.good');
   const call = await last(page);
   check(`${desk}: what is sent`, call.path === '/messages/template' && call.body.to === '+201001234567' && call.body.template === 'order_shipped' && call.body.language === 'en' && call.body.variables.join('|') === 'Mona Adel|A-1042|Sunday' && /^desk-104-/.test(call.body.reference));
-  check(`${desk}: the key is a placeholder`, call.headers['X-Api-Key'] === (desk === 'zoho' ? '{{sendkey}}' : '{{setting.send_key}}'));
+  check(`${desk}: the key is a placeholder`, call.headers['X-Api-Key'] === KEY[desk]);
   await page.waitForFunction(() => document.querySelector('.state').textContent === 'Delivered', null, { timeout: 9000 });
   await shot(page, 'en-sent');
   if (desk === 'zendesk') { check('zendesk: the panel asks for its height', (await page.evaluate(() => window.heights)).every((h) => parseInt(h) > 40 && parseInt(h) <= 640)); }
@@ -159,6 +188,19 @@ for (const desk of ['zoho', 'zendesk']) {
   check(`${desk}: one reference for one message`, refs.length === 3 && new Set(refs).size === 1);
   check(`${desk}: the box is emptied`, await page.inputValue('#text') === '');
 
+  // Freshdesk keeps the panel open from one ticket to the next: nothing of the last customer may stay
+  if (desk === 'freshdesk') {
+    await page.evaluate(() => window.activate());
+    await page.waitForTimeout(100);
+    check('freshdesk: the same ticket again changes nothing', await page.locator('#sent').isVisible());
+    await page.fill('#text', 'half a message');
+    await page.evaluate(() => { window.who = { id: 105, phone: '+971 50 123 4567', name: 'Omar Said' }; window.activate(); });
+    await page.waitForFunction(() => document.getElementById('phone').value.startsWith('+971'));
+    check('freshdesk: the next ticket starts clean', await page.locator('#sent').isHidden() && await page.inputValue('#text') === '' && await page.locator('#note').isHidden());
+    await page.click('text=Template');
+    check('freshdesk: with the next name', await page.inputValue('#values input >> nth=0') === 'Omar Said');
+  }
+
   // Arabic, right to left, and a number that is missing
   page = await open({ locale: 'ar', phone: '', name: 'منى عادل' });
   check(`${desk}: right to left`, await page.evaluate(() => getComputedStyle(document.body).direction) === 'rtl');
@@ -172,7 +214,7 @@ for (const desk of ['zoho', 'zendesk']) {
   // a wrong key, no templates, French, a message that never arrives
   page = await open({ ...mona, locale: 'ar' }, "window.mode = 'key';");
   check(`${desk}: a wrong key is said`, (await page.locator('#setup').innerText()).includes('مفتاح') && await page.locator('#form').isHidden() && await page.locator('#note').isHidden());
-  check(`${desk}: and how to add it`, await page.locator('#setup li').count() === 3 && (await page.locator('#setup-paste').textContent()).includes(desk === 'zoho' ? 'Zoho Desk' : 'Zendesk') && (await page.locator('#setup-help').getAttribute('href')).startsWith('https://arabybot.com/developers'));
+  check(`${desk}: and how to add it`, await page.locator('#setup li').count() === 3 && (await page.locator('#setup-paste').textContent()).includes(CALLED[desk]) && (await page.locator('#setup-help').getAttribute('href')).startsWith('https://arabybot.com/developers'));
   await shot(page, 'ar-setup');
   page = await open({ ...mona, locale: 'en' }, "window.mode = 'key';");
   await shot(page, 'en-setup');
@@ -188,6 +230,8 @@ for (const desk of ['zoho', 'zendesk']) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
   check(`${desk}: nothing runs over the side`, !overflow);
 }
+// what `fdk run` serves reports its coverage every two seconds
+if (fdk) { await Promise.all(browser.contexts().flatMap((c) => c.pages()).map((p) => p.waitForTimeout(5000))); }
 
 await browser.close();
 server.close();

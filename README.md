@@ -1,6 +1,6 @@
 # ArabyBot WhatsApp for help desks
 
-A panel for Zoho Desk and Zendesk that sends WhatsApp messages from the ticket: the agent picks an
+A panel for Zoho Desk, Freshdesk and Zendesk that sends WhatsApp messages from the ticket: the agent picks an
 approved template, fills in its values, reads it as the customer will, and sends it. Delivered and
 read marks come back to the ticket. English, Arabic and French.
 
@@ -14,6 +14,7 @@ plan that includes Developer tools. ArabyBot is a paid service.
 | | |
 |---|---|
 | Zoho Desk | runs in a real Zoho Desk account; a message sent from a ticket reached the phone, and its delivered mark came back. Not in Zoho Marketplace yet. |
+| Freshdesk | passes the checks of Freshworks' own developer tool, and the same tests inside its local Freshdesk. Not tried in a real account yet, and not in its marketplace. |
 | Zendesk | passes the same tests in a browser with a stand-in for Zendesk. Not tried in a real Zendesk account yet, and not in its marketplace. |
 
 [How it works in Zoho Desk, step by step](https://arabybot.com/integrations/zoho-desk?lang=en), also in
@@ -25,13 +26,14 @@ Arabic and French.
 python3 build.py
 ```
 
-writes `dist/arabybot-zoho-desk.zip` and `dist/arabybot-zendesk.zip`. Python 3.8 or later, nothing
-else.
+writes `dist/arabybot-zoho-desk.zip`, `dist/arabybot-zendesk.zip` and the folder `dist/freshdesk`.
+Python 3.8 or later, nothing else. For Freshdesk, Freshworks' `fdk` packs that folder: `npm install`,
+`fdk unit-test`, `fdk run`, use the panel once, `fdk pack`.
 
 | Folder | |
 |---|---|
-| `panel/` | the panel itself, the same for both help desks |
-| `zoho/`, `zendesk/` | the manifest and the few lines that talk to each help desk |
+| `panel/` | the panel itself, the same for every help desk |
+| `zoho/`, `freshdesk/`, `zendesk/` | the manifest and the few lines that talk to each help desk |
 | `translations/panel.json` | every text, in three languages |
 
 ## Test
@@ -41,7 +43,7 @@ npm install playwright && npx playwright install chromium
 node tests/panel.mjs
 ```
 
-opens both packages in a real browser with a stand-in for each help desk and for ArabyBot's
+opens the packages in a real browser with a stand-in for each help desk and for ArabyBot's
 [send API](https://arabybot.com/developers), and uses the panel the way an agent does.
 
 ## Good to know
