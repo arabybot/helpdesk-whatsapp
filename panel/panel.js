@@ -150,10 +150,15 @@
   }
 
   // delivered and read come a little later: asked four times, further apart each time, then left alone
+  const watching = {};
+
+  /** Called when the help desk closes the ticket. */
+  Desk.leave = function () { Object.keys(watching).forEach(function (id) { clearTimeout(watching[id]); }); };
+
   function follow(id, turn) {
     const waits = [4, 10, 30, 90];
     if (turn >= waits.length) { return; }
-    setTimeout(function () {
+    watching[id] = setTimeout(function () {
       Desk.call('GET', '/messages/' + id).then(function (body) {
         const row = sent.filter(function (s) { return s.id === id; })[0];
         if (body && body.success && row) {

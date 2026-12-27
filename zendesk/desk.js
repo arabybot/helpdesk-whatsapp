@@ -8,6 +8,7 @@
     locale: 'en',
     ready: function () {
       client.on('app.activated', function () { window.Desk.fit(); });
+      client.on('app.willDestroy', function () { window.Desk.leave(); });
       return client.get(['currentUser.locale', 'ticket.id', 'ticket.requester']).then(function (d) {
         var person = d['ticket.requester'] || {}, short = String(d['currentUser.locale'] || 'en').slice(0, 2).toLowerCase();
         var phone = (person.identities || []).filter(function (i) { return i.type === 'phone_number' || i.type === 'phone'; })[0];

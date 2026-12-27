@@ -74,8 +74,9 @@ const SDK = {
     };`,
   zendesk: (who) => `${api}
     window.heights = [];
+    window.told = {};
     window.ZAFClient = { init: function () { return {
-      on: function () {},
+      on: function (name, then) { window.told[name] = then; },
       get: function () { return Promise.resolve({ 'currentUser.locale': ${JSON.stringify(who.locale)}, 'ticket.id': 104, 'ticket.requester': { name: ${JSON.stringify(who.name)}, identities: [{ type: 'email', value: 'a@example.com' }].concat(${JSON.stringify(who.phone)} ? [{ type: 'phone_number', value: ${JSON.stringify(who.phone)} }] : []) } }); },
       invoke: function (name, size) { window.heights.push(size.height); return Promise.resolve(); },
       request: function (r) {
@@ -227,6 +228,18 @@ for (const desk of fdk ? ['freshdesk'] : ['zoho', 'zendesk', 'freshdesk']) {
   await page.click('#send');
   await page.waitForFunction(() => document.getElementById('note').textContent.includes('not on WhatsApp'), null, { timeout: 9000 });
   check(`${desk}: a failed message is said`, await page.locator('.state').innerText() === 'Not delivered');
+  if (desk === 'zendesk') {
+    page = await open(mona);
+    await page.click('text=Free text');
+    await page.fill('#text', 'Hello');
+    await page.click('#send');
+    await page.waitForSelector('.state');
+    const asked = () => page.evaluate(() => window.calls.length);
+    await page.evaluate(() => window.told['app.willDestroy']());
+    const before = await asked();
+    await page.waitForTimeout(5000);
+    check('zendesk: a closed ticket asks for nothing more', await asked() === before);
+  }
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
   check(`${desk}: nothing runs over the side`, !overflow);
 }
