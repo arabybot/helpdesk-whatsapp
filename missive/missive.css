@@ -1,0 +1,22 @@
+/* Missive tells the page its colours as --missive-… and whether it is dark. Outside Missive the fallbacks apply. */
+:root{--ink:var(--missive-text-color-a,#1f2430);--soft:var(--missive-text-color-b,#4a5163);--paper:var(--missive-background-color,#fff);--line:var(--missive-border-color,#c3c8d4);--wash:#eef0f4;--brand:#6a4ce2;--link:#5a3dd0;--bubble:#e2f7d8;--bubble-ink:#14301b;--gap:#5b3fd0;--bad:#fdeceb;--bad-ink:#8a1c1c;--good:#e6f6ea;--good-ink:#14532d;color-scheme:light}
+html[data-theme=dark]{--wash:rgba(255,255,255,.09);--brand:#6a4ce2;--link:#b9a8ff;--bubble:#1e4a35;--bubble-ink:#e9f7ee;--gap:#d3c8ff;--bad:#5a2323;--bad-ink:#ffdcd9;--good:#1c4a2c;--good-ink:#d8f5e0;color-scheme:dark}
+body{color:var(--ink);background:var(--paper)}
+main{max-width:none}
+.modes,.note{background:var(--wash);color:var(--ink)}
+.modes span,.field>span,.label,.hint,#setup p,#list .state{color:var(--soft)}
+.modes input:checked+span{background:var(--paper);color:var(--ink)}
+input,select,textarea{background:var(--paper);border-color:var(--line)}
+.bubble{background:var(--bubble);color:var(--bubble-ink)}
+.bubble b{color:var(--gap)}
+#setup a,#setup li::marker{color:var(--link)}
+.note.bad{background:var(--bad);color:var(--bad-ink)}
+.note.good{background:var(--good);color:var(--good-ink)}
+#sent,#list li{border-color:var(--wash)}
+#list .state.failed{color:var(--bad-ink)}
+#list .state.read,#list .state.delivered{color:var(--good-ink)}
+.numbers{margin:-4px 0 12px;font-size:12.5px;color:var(--soft)}
+.numbers button{width:auto;margin-top:4px;margin-inline-end:6px;padding:4px 10px;font-size:13px;font-weight:400;color:var(--ink);background:var(--wash);border:1px solid var(--line)}
+.numbers button:hover{border-color:var(--link)}
+#key-form{margin-bottom:14px}
+html[data-theme=dark] button:focus-visible,html[data-theme=dark] input:focus,html[data-theme=dark] select:focus,html[data-theme=dark] textarea:focus{outline-color:#b9a8ff;border-color:#b9a8ff}

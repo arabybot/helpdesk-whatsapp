@@ -1,7 +1,7 @@
 /*
  * The panel that sends WhatsApp messages from a ticket. It knows nothing about the help desk it runs in: `Desk` below
  * brings the customer's phone and name, and carries every call to ArabyBot through the help desk's own server, which
- * puts the send key in. The key never reaches this page.
+ * puts the send key in. The key never reaches this page, except in Missive, where it is typed here once and kept locked.
  */
 (function () {
   'use strict';
@@ -139,6 +139,7 @@
       if (!body || !body.success) { note(reason(body), 'bad'); return; }
       pending = null;
       note(body.status === 'queued' ? t('done.queued') : t('done.sent'), 'good');
+      if (Desk.sent) { Desk.sent({ to: phone, words: message.text || $('bubble').textContent }); }
       $('text').value = '';
       sent.unshift({ id: body.id, label: message.text ? message.text.slice(0, 60) : message.template, status: body.status });
       drawSent();
@@ -191,6 +192,7 @@
     $('setup-paste').textContent = t('setup.' + Desk.name);
     $('setup-help').href = 'https://arabybot.com/developers?lang=' + Desk.locale;
     $('setup').hidden = false;
+    if (Desk.connect) { Desk.connect($('setup'), load); } // a help desk without a settings page of its own takes the key here
     Desk.fit();
   }
 

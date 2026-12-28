@@ -1,0 +1,35 @@
+{
+ "en": {
+  "sent.title": "Sent from this conversation just now",
+  "error.open": "The panel could not read this conversation. Reload the panel.",
+  "setup.lead": "This panel sends from your own ArabyBot account, so it needs that account’s send key once.",
+  "setup.missive": "Copy the key, paste it here and press Connect.",
+  "setup.back": "Everyone on your team does this once, with a key of their own.",
+  "setup.key": "Send key",
+  "setup.go": "Connect",
+  "numbers": "In this conversation:",
+  "comment": "WhatsApp message sent to {number}:"
+ },
+ "ar": {
+  "sent.title": "أُرسل من هذه المحادثة الآن",
+  "error.open": "تعذر على اللوحة قراءة هذه المحادثة. أعد تحميل اللوحة.",
+  "setup.lead": "اللوحة ترسل من حسابك في عربي بوت، فتحتاج مفتاح الإرسال من هذا الحساب مرة واحدة.",
+  "setup.missive": "انسخ المفتاح والصقه هنا ثم اضغط «اربط».",
+  "setup.back": "يفعل كل زميل ذلك مرة واحدة بمفتاح خاص به.",
+  "setup.key": "مفتاح الإرسال",
+  "setup.go": "اربط",
+  "numbers": "في هذه المحادثة:",
+  "comment": "أُرسلت رسالة واتساب إلى ⁦{number}⁩:"
+ },
+ "fr": {
+  "sent.title": "Envoyé à l’instant depuis cette conversation",
+  "error.open": "Le panneau n’a pas pu lire cette conversation. Rechargez le panneau.",
+  "setup.lead": "Ce panneau envoie depuis votre propre compte ArabyBot : il lui faut une seule fois la clé d’envoi de ce compte.",
+  "setup.missive": "Copiez la clé, collez-la ici et appuyez sur Connecter.",
+  "setup.back": "Chaque collègue le fait une fois, avec sa propre clé.",
+  "setup.key": "Clé d’envoi",
+  "setup.go": "Connecter",
+  "numbers": "Dans cette conversation :",
+  "comment": "Message WhatsApp envoyé au {number} :"
+ }
+}

@@ -1,6 +1,6 @@
 # ArabyBot WhatsApp for help desks
 
-A panel for Zoho Desk and Freshdesk that sends WhatsApp messages from the ticket: the agent picks an
+A panel for Zoho Desk, Freshdesk and Missive that sends WhatsApp messages from the ticket: the agent picks an
 approved template, fills in its values, reads it as the customer will, and sends it. Delivered and
 read marks come back to the ticket. English, Arabic and French.
 
@@ -15,6 +15,7 @@ plan that includes Developer tools. ArabyBot is a paid service.
 |---|---|
 | Zoho Desk | runs in a real Zoho Desk account; a message sent from a ticket reached the phone, and its delivered mark came back. Not in Zoho Marketplace yet. |
 | Freshdesk | passes the checks of Freshworks' own developer tool, and the same tests inside its local Freshdesk. Not tried in a real account yet, and not in its marketplace. |
+| Missive | tested against the published functions of Missive's JavaScript library, in a stand-in sidebar. Not tried in a real account yet, and not in its list of integrations. The panel is a page on our site: [arabybot.com/missive](https://arabybot.com/missive/). Missive has no server that adds the send key, so a small relay on arabybot.com does. |
 
 [How it works in Zoho Desk, step by step](https://arabybot.com/integrations/zoho-desk?lang=en), also in
 Arabic and French.

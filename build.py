@@ -1,5 +1,5 @@
-"""Builds dist/arabybot-zoho-desk.zip, dist/arabybot-zendesk.zip and the folder dist/freshdesk, which Freshworks' own `fdk pack`
-turns into the package it accepts. Needs Python 3.8 or later."""
+"""Builds dist/arabybot-zoho-desk.zip, dist/arabybot-zendesk.zip, the folder dist/freshdesk, which Freshworks' own `fdk pack`
+turns into the package it accepts, and dist/missive with its sample copy, for a web server. Needs Python 3.8 or later."""
 import json
 import pathlib
 import shutil
@@ -9,6 +9,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 SDK = {
     'zoho': 'https://static.zohocdn.com/zohodeskmarketplacesdkstatic/developer_sdk/v1/js/ZohoDeskClientSDK.min.js',
     'zendesk': 'https://static.zdassets.com/zendesk_app_framework_sdk/2.0/zaf_sdk.min.js',
+    'missive': 'https://integrations.missiveapp.com/missive.js',
     'freshdesk': '{{{appclient}}}',  # Freshworks writes the address in when it serves the page
 }
 TEXTS = json.loads((HERE / 'translations/panel.json').read_text(encoding='utf-8'))
@@ -58,6 +59,20 @@ def freshdesk():
     return files
 
 
+def missive(adapter='missive'):
+    """A folder for a web server: Missive shows the page itself in its sidebar. `demo` is the same panel with sample data."""
+    files = panel('missive')
+    own = json.loads((HERE / 'missive/strings.json').read_text(encoding='utf-8'))
+    files['strings.js'] = ('window.STRINGS = ' + json.dumps({locale: {**words, **own[locale]} for locale, words in TEXTS.items()}, ensure_ascii=False, indent=1) + ';\n').encode()
+    files['panel.css'] += (HERE / 'missive/missive.css').read_bytes()
+    files['desk.js'] = (HERE / adapter / 'desk.js').read_bytes()
+    page = files.pop('panel.html').replace(b'<title>', b'<meta name="robots" content="noindex">\n<title>')
+    if adapter == 'demo':
+        page = page.replace(('<script src="%s"></script>\n' % SDK['missive']).encode(), b'')
+    files['index.html'] = page
+    return files
+
+
 def write_folder(name, files):
     target = HERE / 'dist' / name
     shutil.rmtree(target, ignore_errors=True)
@@ -83,3 +98,5 @@ if __name__ == '__main__':
     write('arabybot-zoho-desk.zip', zoho())
     write('arabybot-zendesk.zip', zendesk())
     write_folder('freshdesk', freshdesk())
+    write_folder('missive', missive())
+    write_folder('missive-demo', missive('demo'))
